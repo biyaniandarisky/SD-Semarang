@@ -408,14 +408,7 @@ def render_peta(d_tahun, d_status, sorot):
         )
     with c_detail:
         st.write("")
-        if sorot is None:
-            st.markdown(
-                '<div class="tip-hint">Klik kecamatan pada peta (atau pilih lewat dropdown) '
-                "untuk melihat rincian sekolah, guru, murid, dan rasio murid per guru. "
-                "Klik lagi untuk membatalkan pilihan.</div>",
-                unsafe_allow_html=True,
-            )
-        else:
+        if sorot is not None:
             r = d[d[COL_KEC] == sorot].iloc[0]
             warna_s = STATUS_COLOR[r[COL_STATUS]]
             terang = STATUS_SKALA[r[COL_STATUS]][0]
