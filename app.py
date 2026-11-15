@@ -99,6 +99,12 @@ div[data-testid="stVerticalBlockBorderWrapper"] {{ border-color: {C_GARIS}; bord
 .tip-row b {{ color: {C_TEKS}; font-weight: 600; }}
 .tip-total {{ display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; border-top: 1px solid #EEEEEE; margin-top: 6px; padding-top: 8px; }}
 .tip-hint {{ font-size: 12px; color: {C_REDUP}; border: 1px dashed {C_GARIS}; border-radius: 12px; padding: 14px 18px; }}
+.strip {{ display: flex; align-items: center; gap: 28px; flex-wrap: wrap; border: 1px solid {C_GARIS}; border-radius: 12px; padding: 10px 16px; margin-top: 6px; }}
+.strip-head {{ display: flex; align-items: center; gap: 10px; }}
+.strip-title {{ font-size: 15px; font-weight: 600; }}
+.strip .pill {{ margin-bottom: 0; }}
+.strip-item {{ display: flex; flex-direction: column; font-size: 11px; color: {C_REDUP}; }}
+.strip-item b {{ font-size: 15px; font-weight: 600; }}
 .foot {{ display: flex; justify-content: space-between; gap: 24px; font-size: 11px; color: {C_REDUP}; margin-top: 14px; }}
 </style>
 """,
@@ -376,10 +382,10 @@ def render_peta(d_tahun, d_status, sorot):
     lats = [y for ft in geo["features"] for ring in ft["geometry"]["coordinates"] for _, y in ring]
     pusat = dict(lon=(min(lons) + max(lons)) / 2, lat=(min(lats) + max(lats)) / 2)
     zoom = min(
-        math.log2(360 * 500 / (512 * (max(lons) - min(lons)))),
-        math.log2(360 * 400 / (512 * (max(lats) - min(lats)) * 1.02)),
+        math.log2(360 * 620 / (512 * (max(lons) - min(lons)))),
+        math.log2(360 * 420 / (512 * (max(lats) - min(lats)) * 1.02)),
     ) - 0.05
-    base_layout(fig, 430)
+    base_layout(fig, 440)
     fig.update_layout(
         map=dict(style="white-bg", center=pusat, zoom=zoom),
         margin=dict(l=0, r=0, t=6, b=0),
@@ -396,36 +402,35 @@ def render_peta(d_tahun, d_status, sorot):
     )
     st.markdown(f'<div class="legend-peta">{legenda}</div>', unsafe_allow_html=True)
 
-    c_peta, c_detail = st.columns([2.1, 1])
-    with c_peta:
-        st.plotly_chart(
-            fig,
-            use_container_width=True,
-            config={"displayModeBar": False},
-            on_select=_pilih_dari_peta,
-            selection_mode="points",
-            key="peta_pilih",
+    st.plotly_chart(
+        fig,
+        use_container_width=True,
+        config={"displayModeBar": False},
+        on_select=_pilih_dari_peta,
+        selection_mode="points",
+        key="peta_pilih",
+    )
+    if sorot is not None:  # rincian kecamatan terpilih: satu baris di bawah peta
+        r = d[d[COL_KEC] == sorot].iloc[0]
+        warna_s = STATUS_COLOR[r[COL_STATUS]]
+        terang = STATUS_SKALA[r[COL_STATUS]][0]
+        tinggi = r[COL_STATUS_RASIO] == "Tinggi"
+
+        def sel(label, nilai, warna=C_TEKS):
+            return f'<div class="strip-item"><span>{label}</span><b style="color:{warna}">{nilai}</b></div>'
+
+        st.markdown(
+            f'<div class="strip"><div class="strip-head"><div class="strip-title">Kecamatan {r[COL_KEC]}</div>'
+            f'<span class="pill" style="background:{terang};color:{warna_s}">'
+            f"{STATUS_HURUF[r[COL_STATUS]]} · {r[COL_STATUS]}</span></div>"
+            + sel("Sekolah", fmt_int(r["sekolah"]))
+            + sel("Guru", fmt_int(r["guru"]))
+            + sel("Murid", fmt_int(r["murid"]))
+            + sel("Murid per sekolah", fmt_dec(r[COL_K1]))
+            + sel("Rasio murid-guru", f"{fmt_dec(r[COL_RASIO])} : 1", C_MERAH if tinggi else C_TEKS)
+            + "</div>",
+            unsafe_allow_html=True,
         )
-    with c_detail:
-        st.write("")
-        if sorot is not None:
-            r = d[d[COL_KEC] == sorot].iloc[0]
-            warna_s = STATUS_COLOR[r[COL_STATUS]]
-            terang = STATUS_SKALA[r[COL_STATUS]][0]
-            tinggi = r[COL_STATUS_RASIO] == "Tinggi"
-            st.markdown(
-                f'<div class="tip"><div class="tip-eyebrow">Rincian kecamatan</div>'
-                f'<div class="tip-title">Kecamatan {r[COL_KEC]}</div>'
-                f'<span class="pill" style="background:{terang};color:{warna_s}">'
-                f"{STATUS_HURUF[r[COL_STATUS]]} · {r[COL_STATUS]}</span>"
-                f'<div class="tip-row"><span>Sekolah</span><b>{fmt_int(r["sekolah"])}</b></div>'
-                f'<div class="tip-row"><span>Guru</span><b>{fmt_int(r["guru"])}</b></div>'
-                f'<div class="tip-row"><span>Murid</span><b>{fmt_int(r["murid"])}</b></div>'
-                f'<div class="tip-row"><span>Murid per sekolah</span><b>{fmt_dec(r[COL_K1])}</b></div>'
-                f'<div class="tip-total"><span>Rasio murid-guru</span>'
-                f'<span style="color:{C_MERAH if tinggi else C_TEKS}">{fmt_dec(r[COL_RASIO])} : 1</span></div></div>',
-                unsafe_allow_html=True,
-            )
     st.markdown(
         card_foot("K / N / P menunjukkan status distribusi, bukan jumlah murid.", "Makin pekat = makin ekstrem dalam statusnya", merah=False),
         unsafe_allow_html=True,
