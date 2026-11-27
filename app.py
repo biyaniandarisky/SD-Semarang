@@ -7,6 +7,7 @@ import re
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
+import streamlit.components.v1 as components
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 # Cari file dataset di folder app.py (tahan terhadap nama "... (1).xlsx" hasil download ulang)
@@ -691,4 +692,14 @@ st.markdown(
     "<span>Sumber data: BPS Kota Semarang</span>"
     "</div>",
     unsafe_allow_html=True,
+)
+
+components.html(
+    """
+    <script type="text/javascript"
+    src="https://api.useberry.com/integrations/liveUrl/scripts/useberryScript.js">
+    </script>
+    """,
+    height=0,
+    width=0,
 )
