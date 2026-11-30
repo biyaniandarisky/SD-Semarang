@@ -512,10 +512,10 @@ def render_peta(d_tahun, d_status, sorot):
         gelap = (r["_int"] > 0.45 and r[COL_STATUS] != "Kurang") or (r[COL_STATUS] == "Kurang" and r["_int"] > 0.72)
         wt = _rgb((255, 255, 255) if gelap else (31, 31, 31), 1.0 if aktif else 0.45)
         if luas >= ambang_luas:
-            label_pts.append((lx, ly + 0.0065, _singkat(r[COL_KEC]), wt, 9))
-            label_pts.append((lx, ly - 0.0055, huruf, wt, 11))
+            label_pts.append((lx, ly + 0.0065, _singkat(r[COL_KEC]), wt, 10))
+            label_pts.append((lx, ly - 0.0055, huruf, wt, 12))
         else:
-            label_pts.append((lx, ly, huruf, wt, 10))
+            label_pts.append((lx, ly, huruf, wt, 11))
 
     n = len(d)
     skala = [[i / max(1, n - 1), warna[i]] for i in range(n)]
@@ -531,7 +531,7 @@ def render_peta(d_tahun, d_status, sorot):
             zmax=max(1, n - 1),
             colorscale=skala,
             showscale=False,
-            marker=dict(line=dict(color="white", width=1.4)),
+            marker=dict(line=dict(color="#FFFFFF", width=1.6)),
             selected=dict(marker=dict(opacity=1)),
             unselected=dict(marker=dict(opacity=1)),
             customdata=custom,
@@ -547,7 +547,7 @@ def render_peta(d_tahun, d_status, sorot):
                 z=[0] * len(kunci_sorot),
                 colorscale=[[0, "rgba(0,0,0,0)"], [1, "rgba(0,0,0,0)"]],
                 showscale=False,
-                marker=dict(line=dict(color=C_TEKS, width=2.4)),
+                marker=dict(line=dict(color=C_TEKS, width=2.5)),
                 hoverinfo="skip",
             )
         )
@@ -574,7 +574,7 @@ def render_peta(d_tahun, d_status, sorot):
         )
         - 0.18
     )
-    base_layout(fig, 340 if MOBILE else 440, top_margin=0, bottom_margin=0)
+    base_layout(fig, 360 if MOBILE else 470, top_margin=0, bottom_margin=0)
     fig.update_layout(
         map=dict(style="white-bg", center=pusat, zoom=zoom),
         margin=dict(l=0, r=0, t=0, b=0),
@@ -586,7 +586,8 @@ def render_peta(d_tahun, d_status, sorot):
     with col_map:
         st.plotly_chart(
             fig,
-            use_container_width=True,
+            width="stretch",
+            theme=None,
             config={"displayModeBar": False},
             on_select=_pilih_dari_peta,
             selection_mode="points",
@@ -689,7 +690,7 @@ def render_tren(df_all, kecamatan, tahun=None):
         f'<span style="color:{C_SWASTA}">○ Swasta</span></div>',
         unsafe_allow_html=True,
     )
-    st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False, "staticPlot": True})
+    st.plotly_chart(fig, width="stretch", theme=None, config={"displayModeBar": False, "staticPlot": True})
     st.markdown('<div class="tren-hint">Klik tepat pada titik garis untuk memilih tahun ajaran</div>', unsafe_allow_html=True)
 
     if len(t) >= 2:
@@ -939,7 +940,8 @@ with b_kiri:
         fig1, ambang = fig_rasio(d_status, d_tahun, sorot)
         st.plotly_chart(
             fig1,
-            use_container_width=True,
+            width="stretch",
+            theme=None,
             config={"displayModeBar": False},
             on_select=lambda: _pilih_dari_bar("bar_rasio"),
             selection_mode="points",
@@ -961,7 +963,8 @@ with b_kanan:
         )
         st.plotly_chart(
             fig_prioritas(r_status, sorot),
-            use_container_width=True,
+            width="stretch",
+            theme=None,
             config={"displayModeBar": False},
             on_select=lambda: _pilih_dari_bar("bar_prioritas"),
             selection_mode="points",
