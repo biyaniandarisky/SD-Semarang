@@ -177,6 +177,9 @@ div[data-testid="stVerticalBlockBorderWrapper"] {{
     box-shadow: 0 1px 3px rgba(0,0,0,.04);
 }}
 
+/* Legenda peta rata tengah vertikal terhadap peta */
+div[data-testid="stHorizontalBlock"]:has(.map-subhead) {{ align-items: center; }}
+
 /* Tren Card */
 .tren-top-bar {{
     display: flex;
@@ -233,6 +236,18 @@ div[data-testid="stButton"] > button {{
 div[data-testid="stButton"] > button:hover {{
     border-color: #CCCCCC !important;
     background-color: #FAFAFA !important;
+}}
+
+/* Expander tabel */
+div[data-testid="stExpander"] {{
+    border: 1px solid {C_GARIS} !important;
+    border-radius: 12px !important;
+    background: #FFFFFF !important;
+}}
+div[data-testid="stExpander"] summary p {{
+    font-size: 14px !important;
+    font-weight: 600 !important;
+    color: {C_TEKS} !important;
 }}
 
 /* Footer */
@@ -512,10 +527,10 @@ def render_peta(d_tahun, d_status, sorot):
         gelap = (r["_int"] > 0.45 and r[COL_STATUS] != "Kurang") or (r[COL_STATUS] == "Kurang" and r["_int"] > 0.72)
         wt = _rgb((255, 255, 255) if gelap else (31, 31, 31), 1.0 if aktif else 0.45)
         if luas >= ambang_luas:
-            label_pts.append((lx, ly + 0.0065, _singkat(r[COL_KEC]), wt, 10))
-            label_pts.append((lx, ly - 0.0055, huruf, wt, 12))
+            label_pts.append((lx, ly + 0.0065, _singkat(r[COL_KEC]), wt, 9))
+            label_pts.append((lx, ly - 0.0055, huruf, wt, 11))
         else:
-            label_pts.append((lx, ly, huruf, wt, 11))
+            label_pts.append((lx, ly, huruf, wt, 10))
 
     n = len(d)
     skala = [[i / max(1, n - 1), warna[i]] for i in range(n)]
@@ -531,7 +546,7 @@ def render_peta(d_tahun, d_status, sorot):
             zmax=max(1, n - 1),
             colorscale=skala,
             showscale=False,
-            marker=dict(line=dict(color="#FFFFFF", width=1.6)),
+            marker=dict(line=dict(color="white", width=1.4)),
             selected=dict(marker=dict(opacity=1)),
             unselected=dict(marker=dict(opacity=1)),
             customdata=custom,
@@ -547,7 +562,7 @@ def render_peta(d_tahun, d_status, sorot):
                 z=[0] * len(kunci_sorot),
                 colorscale=[[0, "rgba(0,0,0,0)"], [1, "rgba(0,0,0,0)"]],
                 showscale=False,
-                marker=dict(line=dict(color=C_TEKS, width=2.5)),
+                marker=dict(line=dict(color=C_TEKS, width=2.4)),
                 hoverinfo="skip",
             )
         )
@@ -570,11 +585,13 @@ def render_peta(d_tahun, d_status, sorot):
     zoom = (
         min(
             math.log2(360 * (300 if MOBILE else 410) / (512 * (max(lons) - min(lons)))),
-            math.log2(360 * (320 if MOBILE else 390) / (512 * (max(lats) - min(lats)) * 1.05)),
+            math.log2(360 * (320 if MOBILE else 520) / (512 * (max(lats) - min(lats)) * 1.05)),
         )
         - 0.18
     )
-    base_layout(fig, 360 if MOBILE else 470, top_margin=0, bottom_margin=0)
+    # Tinggi peta dinaikkan (560) supaya dasar kartu peta sejajar dengan kartu tren.
+    # Kalau masih kurang tinggi, naikkan angkanya; kalau kelebihan, turunkan.
+    base_layout(fig, 340 if MOBILE else 560, top_margin=0, bottom_margin=0)
     fig.update_layout(
         map=dict(style="white-bg", center=pusat, zoom=zoom),
         margin=dict(l=0, r=0, t=0, b=0),
@@ -586,8 +603,7 @@ def render_peta(d_tahun, d_status, sorot):
     with col_map:
         st.plotly_chart(
             fig,
-            width="stretch",
-            theme=None,
+            use_container_width=True,
             config={"displayModeBar": False},
             on_select=_pilih_dari_peta,
             selection_mode="points",
@@ -690,7 +706,7 @@ def render_tren(df_all, kecamatan, tahun=None):
         f'<span style="color:{C_SWASTA}">○ Swasta</span></div>',
         unsafe_allow_html=True,
     )
-    st.plotly_chart(fig, width="stretch", theme=None, config={"displayModeBar": False, "staticPlot": True})
+    st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False, "staticPlot": True})
     st.markdown('<div class="tren-hint">Klik tepat pada titik garis untuk memilih tahun ajaran</div>', unsafe_allow_html=True)
 
     if len(t) >= 2:
@@ -940,8 +956,7 @@ with b_kiri:
         fig1, ambang = fig_rasio(d_status, d_tahun, sorot)
         st.plotly_chart(
             fig1,
-            width="stretch",
-            theme=None,
+            use_container_width=True,
             config={"displayModeBar": False},
             on_select=lambda: _pilih_dari_bar("bar_rasio"),
             selection_mode="points",
@@ -963,8 +978,7 @@ with b_kanan:
         )
         st.plotly_chart(
             fig_prioritas(r_status, sorot),
-            width="stretch",
-            theme=None,
+            use_container_width=True,
             config={"displayModeBar": False},
             on_select=lambda: _pilih_dari_bar("bar_prioritas"),
             selection_mode="points",
@@ -973,6 +987,65 @@ with b_kanan:
         st.markdown(
             card_foot(f"Ambang: {PRIORITAS_MAX} indikator = Prioritas", f"{len(r_status)} kecamatan"),
             unsafe_allow_html=True,
+        )
+
+# ---------------------------------------------------------------- TABEL LENGKAP
+# Disembunyikan saat mode misi supaya tidak membocorkan jawaban (mis. urutan rasio murid per guru).
+if MISI not in MISI_DEF:
+    st.write("")
+    with st.expander("Lihat data lengkap per kecamatan"):
+        kolom_periode = [
+            COL_KODE,
+            "K4_Lama_Status_Kurang_Padat",
+            "K7_Perubahan_Rasio_Murid_per_Guru",
+            "K8_CAGR_Murid_Negeri",
+            "K8_Status",
+            "K10_Pergeseran_Proporsi_Swasta",
+            "K11_Perubahan_Jumlah_Sekolah",
+            COL_PRIORITAS,
+        ]
+        tabel = (
+            d_status.merge(ringkas[kolom_periode], on=COL_KODE, how="left")
+            .sort_values(COL_RASIO, ascending=False)[
+                [
+                    COL_KEC, "sekolah", "guru", "murid", COL_RASIO, COL_STATUS, COL_STATUS_RASIO, COL_PRIORITAS,
+                    "K4_Lama_Status_Kurang_Padat", "K7_Perubahan_Rasio_Murid_per_Guru", "K8_CAGR_Murid_Negeri",
+                    "K8_Status", "K10_Pergeseran_Proporsi_Swasta", "K11_Perubahan_Jumlah_Sekolah",
+                ]
+            ]
+            .rename(
+                columns={
+                    COL_KEC: "Kecamatan",
+                    "sekolah": "Sekolah",
+                    "guru": "Guru",
+                    "murid": "Murid",
+                    COL_RASIO: "Murid per guru",
+                    COL_STATUS: "Status sebaran",
+                    COL_STATUS_RASIO: "Status rasio",
+                    COL_PRIORITAS: "Indikator di luar Normal",
+                    "K4_Lama_Status_Kurang_Padat": "Tahun Kurang/Padat",
+                    "K7_Perubahan_Rasio_Murid_per_Guru": "Perubahan murid per guru",
+                    "K8_CAGR_Murid_Negeri": "Pertumbuhan murid negeri (%/tahun)",
+                    "K8_Status": "Status tren murid negeri",
+                    "K10_Pergeseran_Proporsi_Swasta": "Pergeseran proporsi swasta (poin)",
+                    "K11_Perubahan_Jumlah_Sekolah": "Perubahan jumlah sekolah",
+                }
+            )
+        )
+        st.dataframe(
+            tabel,
+            hide_index=True,
+            use_container_width=True,
+            column_config={
+                "Murid per guru": st.column_config.NumberColumn(format="%.1f"),
+                "Perubahan murid per guru": st.column_config.NumberColumn(format="%.2f"),
+                "Pertumbuhan murid negeri (%/tahun)": st.column_config.NumberColumn(format="%.2f"),
+                "Pergeseran proporsi swasta (poin)": st.column_config.NumberColumn(format="%.2f"),
+            },
+        )
+        st.caption(
+            f"Kolom Tahun Kurang/Padat sampai Perubahan jumlah sekolah, serta Indikator di luar Normal, "
+            f"adalah ringkasan seluruh periode {tahun_opsi[0]} sampai {tahun_opsi[-1]}, bukan nilai tahun {tahun}."
         )
 
 st.markdown(
